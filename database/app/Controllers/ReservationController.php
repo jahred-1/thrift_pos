@@ -73,7 +73,7 @@ class ReservationController extends Controller {
             $customerName = trim($_POST['customer_name'] ?? '');
             $contactNumber = trim($_POST['contact_number'] ?? '');
             $duration = isset($_POST['duration']) ? (int)$_POST['duration'] : 1;
-            $imageData = $_POST['image'] ?? null;
+            $imagesJson = $_POST['images'] ?? null;
             $price = isset($_POST['price']) ? (float)$_POST['price'] : null;
 
             $contactNumber = preg_replace('/\D+/', '', $contactNumber);
@@ -94,8 +94,8 @@ class ReservationController extends Controller {
             if (!$price) {
                 throw new Exception('Price selection is required.');
             }
-            if (!$imageData) {
-                throw new Exception('Item photo is required.');
+            if (!$imagesJson) {
+                throw new Exception('Item photos are required.');
             }
 
             $db->beginTransaction();
@@ -124,6 +124,33 @@ class ReservationController extends Controller {
                 throw new Exception('Reservation quantity must be at least 1.');
             }
 
+            $imageUrls = [];
+            $images = json_decode($imagesJson, true);
+            if (is_array($images)) {
+                $upload_dir = __DIR__ . '/../../../public/uploads/';
+                if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
+
+                foreach ($images as $idx => $imgData) {
+                    $imgData = str_replace('data:image/png;base64,', '', $imgData);
+                    $imgData = str_replace('data:image/jpeg;base64,', '', $imgData);
+                    $imgData = str_replace('data:image/jpg;base64,', '', $imgData);
+                    $imgData = str_replace(' ', '+', $imgData);
+                    $imgData = base64_decode($imgData);
+                    
+                    $file_name = 'reservation_' . time() . '_' . uniqid() . '_' . $idx . '.png';
+                    $target_file = $upload_dir . $file_name;
+                    
+                    if (file_put_contents($target_file, $imgData)) {
+                        $imageUrls[] = '/thrift_pos/uploads/' . $file_name;
+                    }
+                }
+            }
+
+            if (count($imageUrls) < $quantity) {
+                throw new Exception('Please provide a photo for each item (Total: ' . $quantity . ').');
+            }
+            $imageUrl = json_encode($imageUrls);
+
             if ($tier['stock_available'] < $quantity) {
                 throw new Exception('Not enough stock available for ' . $category['name'] . ' (₱' . $price . '). Available: ' . $tier['stock_available'] . ', Requested: ' . $quantity);
             }
@@ -131,25 +158,6 @@ class ReservationController extends Controller {
             // Decrement stock available and increment stock reserved for the specific tier
             $stmtUpdateStock = $db->prepare('UPDATE rack_tier_stocks SET stock_available = stock_available - ?, stock_reserved = stock_reserved + ? WHERE id = ?');
             $stmtUpdateStock->execute([$quantity, $quantity, $tier['id']]);
-
-            $imageUrl = null;
-            if ($imageData) {
-                $upload_dir = __DIR__ . '/../../../public/uploads/';
-                if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
-                
-                $imageData = str_replace('data:image/png;base64,', '', $imageData);
-                $imageData = str_replace('data:image/jpeg;base64,', '', $imageData);
-                $imageData = str_replace('data:image/jpg;base64,', '', $imageData);
-                $imageData = str_replace(' ', '+', $imageData);
-                $imageData = base64_decode($imageData);
-                
-                $file_name = 'reservation_' . time() . '_' . uniqid() . '.png';
-                $target_file = $upload_dir . $file_name;
-                
-                if (file_put_contents($target_file, $imageData)) {
-                    $imageUrl = '/thrift_pos/uploads/' . $file_name;
-                }
-            }
 
             $stmtEnum = $db->query("SHOW COLUMNS FROM reservations LIKE 'status'")->fetch();
             $statusValue = 'reserved';
@@ -285,6 +293,9 @@ class ReservationController extends Controller {
             $unit_price = $res['unit_price'];
             $quantity = $res['quantity'];
             $total_amount = $res['total_price'];
+            
+            // Get all images for this reservation
+            $reservationImages = json_decode($res['image_url'], true) ?: [$res['image_url']];
 
             // 1. Create Sale Record (Shared table)
             $stmtSale = $db->prepare('INSERT INTO sales (user_id, total_amount, payment_method, status, transaction_type, reservation_id) VALUES (?, ?, ?, ?, ?, ?)');
@@ -299,13 +310,15 @@ class ReservationController extends Controller {
             for ($i = 0; $i < $quantity; $i++) {
                 $itemName = $res['rack_name'] . ' (₱' . $unit_price . ') - Res Sale #' . $saleId . ' Item ' . ($i + 1);
                 
+                $itemImageUrl = $reservationImages[$i] ?? ($reservationImages[0] ?? null);
+
                 $stmtCreateItem->execute([
                     $itemName,
                     $res['rack_name'],
                     $res['gender'],
                     $unit_price,
                     'yellow',
-                    $res['image_url'], // Transfer the reservation image to the item record
+                    $itemImageUrl, // Transfer the reservation image to the item record
                     'sold',
                     'Reservation Sale #' . $saleId
                 ]);

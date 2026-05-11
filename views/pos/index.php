@@ -5,22 +5,30 @@ require_once __DIR__ . '/../layouts/header.php';
 <div x-data="posApp()" x-init="init()" class="flex min-h-screen" :class="{ 'dark': darkMode }">
     <?php require_once __DIR__ . '/../layouts/sidebar.php'; ?>
 
-    <main x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') === 'true' }" 
-          :class="sidebarOpen ? 'ml-64' : 'ml-20 md:ml-64'" 
-          class="flex-1 flex flex-col md:flex-row min-h-screen md:h-screen overflow-auto md:overflow-hidden transition-soft">
+    <main :class="$store.sidebar.open ? 'ml-0 md:ml-64' : 'ml-0 md:ml-20 lg:ml-64'" 
+          class="flex-1 flex flex-col lg:flex-row min-h-screen lg:h-screen overflow-auto lg:overflow-hidden transition-soft">
         
-        <div class="flex-1 flex flex-col bg-background border-r border-border">
-            <div class="p-6 bg-surface border-b border-border flex-shrink-0">
-                <div class="space-y-6">
+        <div class="flex-1 flex flex-col bg-background border-b lg:border-b-0 lg:border-r border-border">
+            <div class="p-4 md:p-6 bg-surface border-b border-border flex-shrink-0">
+                <div class="flex items-center gap-4 mb-6 hidden md:flex">
+                    <h1 class="text-xl md:text-2xl font-extrabold text-primary tracking-tight">Point of Sale</h1>
+                </div>
+                <div class="flex items-center gap-4 mb-4 md:hidden">
+                    <button @click="$store.sidebar.toggle()" class="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-primary">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h2 class="text-lg font-bold text-primary">Point of Sale</h2>
+                </div>
+                <div class="space-y-4 md:space-y-6">
                     <div class="grid grid-cols-2 gap-3">
                         <button @click="selectSection('women')" 
                             :class="selectedSection === 'women' ? 'bg-accent text-white' : 'bg-surface text-secondary border border-border hover:border-accent/30'"
-                            class="px-4 py-3 rounded-xl text-sm font-bold transition-all">
+                            class="px-3 py-2.5 md:px-4 md:py-3 rounded-xl text-xs md:text-sm font-bold transition-all">
                             Women Section
                         </button>
                         <button @click="selectSection('men')"
                             :class="selectedSection === 'men' ? 'bg-accent text-white' : 'bg-surface text-secondary border border-border hover:border-accent/30'"
-                            class="px-4 py-3 rounded-xl text-sm font-bold transition-all">
+                            class="px-3 py-2.5 md:px-4 md:py-3 rounded-xl text-xs md:text-sm font-bold transition-all">
                             Men Section
                         </button>
                     </div>
@@ -28,20 +36,20 @@ require_once __DIR__ . '/../layouts/header.php';
                     <div x-show="selectedSection" x-cloak class="space-y-4">
                         <div class="flex items-center justify-between gap-4">
                             <div>
-                                <p class="text-xs uppercase tracking-widest text-secondary font-bold">Selected section</p>
-                                <h2 class="text-lg font-bold text-primary" x-text="selectedSection === 'women' ? 'Women Section' : 'Men Section'"></h2>
+                                <p class="text-[10px] uppercase tracking-widest text-secondary font-bold">Selected section</p>
+                                <h2 class="text-base md:text-lg font-bold text-primary" x-text="selectedSection === 'women' ? 'Women Section' : 'Men Section'"></h2>
                             </div>
                             <button @click="selectedSection = ''; selectedCategoryFilter = ''; search = ''; rackCategories = []"
-                                class="text-secondary/70 hover:text-secondary text-xs font-bold uppercase tracking-widest transition-colors">
+                                class="text-secondary/70 hover:text-secondary text-[10px] font-bold uppercase tracking-widest transition-colors">
                                 Reset selection
                             </button>
                         </div>
 
-                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        <div class="flex overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 gap-2 scrollbar-none">
                             <template x-for="categoryFilter in categoryFilters" :key="categoryFilter">
                                 <button @click="selectedCategoryFilter = categoryFilter"
                                     :class="selectedCategoryFilter === categoryFilter ? 'bg-accent text-white' : 'bg-surface text-secondary border border-border hover:border-accent/30'"
-                                    class="px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all text-center">
+                                    class="px-3 py-2 rounded-xl text-[10px] md:text-[11px] font-bold whitespace-nowrap transition-all text-center flex-shrink-0">
                                     <span x-text="categoryFilter"></span>
                                 </button>
                             </template>
@@ -58,7 +66,7 @@ require_once __DIR__ . '/../layouts/header.php';
                 </div>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-6 scrollbar-thin">
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 scrollbar-thin">
                 <div x-show="loading" class="space-y-4">
                     <template x-for="i in 6">
                         <div class="bg-surface rounded-xl p-4 border border-border animate-pulse">
@@ -72,23 +80,23 @@ require_once __DIR__ . '/../layouts/header.php';
                     </template>
                 </div>
 
-                <div x-show="!loading && selectedSection" class="space-y-8">
+                <div x-show="!loading && selectedSection" class="space-y-6 md:space-y-8">
                     <template x-for="subcategory in Object.keys(groupedRackCategories())" :key="subcategory">
                         <div x-show="groupedRackCategories()[subcategory].length > 0">
-                            <h3 class="text-xs font-bold uppercase tracking-widest text-secondary mb-4" x-text="subcategory"></h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <h3 class="text-[10px] md:text-xs font-bold uppercase tracking-widest text-secondary mb-3 md:mb-4" x-text="subcategory"></h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
                                 <template x-for="category in groupedRackCategories()[subcategory]" :key="category.id">
-                                    <div @click="openRackModal(category)" class="bg-surface rounded-xl p-4 border border-border hover:border-accent/30 transition-all cursor-pointer">
-                                        <div class="flex items-center justify-between mb-3">
-                                            <h3 class="text-sm font-bold text-primary" x-text="category.name + ' Rack'"></h3>
-                                            <span :class="(category.stock_available / category.stock_total > 0.5 ? 'bg-green-50 text-green-600' : (category.stock_available / category.stock_total > 0.2 ? 'bg-yellow-50 text-yellow-600' : 'bg-red-50 text-red-600')" class="px-2 py-1 rounded-full text-[10px] font-bold">
+                                    <div @click="openRackModal(category)" class="bg-surface rounded-xl p-3 md:p-4 border border-border hover:border-accent/30 transition-all cursor-pointer">
+                                        <div class="flex items-center justify-between mb-2 md:mb-3">
+                                            <h3 class="text-xs md:text-sm font-bold text-primary truncate mr-2" x-text="category.name + ' Rack'"></h3>
+                                            <span :class="(category.stock_available / category.stock_total > 0.5 ? 'bg-green-50 text-green-600' : (category.stock_available / category.stock_total > 0.2 ? 'bg-yellow-50 text-yellow-600' : 'bg-red-50 text-red-600')" class="px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-bold flex-shrink-0">
                                                 <span x-text="category.stock_available"></span>/<span x-text="category.stock_total"></span>
                                             </span>
                                         </div>
-                                        <div class="flex flex-wrap gap-2">
+                                        <div class="flex flex-wrap gap-1.5 md:gap-2">
                                             <template x-for="tier in category.price_tiers" :key="tier.id">
                                                 <span :class="tier.stock_available > 0 ? 'bg-background border-border text-primary' : 'bg-red-50 border-red-100 text-red-400'" 
-                                                      class="px-3 py-1 border rounded-full text-xs font-bold">
+                                                      class="px-2 py-0.5 md:px-3 md:py-1 border rounded-full text-[10px] md:text-xs font-bold">
                                                     ₱<span x-text="tier.price"></span>
                                                 </span>
                                             </template>
@@ -100,18 +108,18 @@ require_once __DIR__ . '/../layouts/header.php';
                     </template>
                 </div>
 
-                <div x-show="!loading && !selectedSection" class="flex items-center justify-center h-64">
-                    <div class="text-center">
-                        <i class="fa-solid fa-tags text-secondary/20 text-4xl mb-4"></i>
-                        <p class="text-sm text-secondary">Select a section to view rack categories</p>
+                <div x-show="!loading && !selectedSection" class="flex items-center justify-center h-48 md:h-64">
+                    <div class="text-center p-4">
+                        <i class="fa-solid fa-tags text-secondary/20 text-3xl md:text-4xl mb-3 md:mb-4"></i>
+                        <p class="text-xs md:text-sm text-secondary">Select a section to view rack categories</p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="w-full md:w-[350px] lg:w-[380px] bg-surface flex flex-col md:h-full border-t border-border md:border-l flex-shrink-0">
-            <div class="p-6 border-b border-border flex items-center justify-between">
-                <h2 class="text-lg font-bold flex items-center gap-2 text-primary">
+        <div class="w-full lg:w-[350px] xl:w-[380px] bg-surface flex flex-col lg:h-full flex-shrink-0">
+            <div class="p-4 md:p-6 border-b border-border flex items-center justify-between">
+                <h2 class="text-base md:text-lg font-bold flex items-center gap-2 text-primary">
                     <i class="fa-solid fa-cart-shopping text-accent"></i>
                     Current Order
                 </h2>
@@ -120,83 +128,88 @@ require_once __DIR__ . '/../layouts/header.php';
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-6 space-y-3 scrollbar-thin">
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-3 scrollbar-thin max-h-[50vh] lg:max-h-none">
                 <template x-for="(cartItem, index) in cart" :key="index">
-                    <div class="flex items-center gap-3 bg-background p-4 rounded-xl border border-border group transition-all">
+                    <div class="flex items-center gap-3 bg-background p-3 md:p-4 rounded-xl border border-border group transition-all">
                         <div class="flex-1 min-w-0">
-                            <h4 class="font-bold text-primary text-sm" x-text="cartItem.category.name + ' Rack'"></h4>
-                            <p class="text-xs text-secondary" x-text="cartItem.category.subcategory"></p>
-                            <p class="text-xs font-bold text-accent">
+                            <h4 class="font-bold text-primary text-xs md:text-sm truncate" x-text="cartItem.category.name + ' Rack'"></h4>
+                            <p class="text-[10px] md:text-xs text-secondary truncate" x-text="cartItem.category.subcategory"></p>
+                            <p class="text-[10px] md:text-xs font-bold text-accent">
                                 ₱<span x-text="cartItem.selectedPrice"></span> each
                             </p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5 md:gap-2">
                             <button @click="updateCartQuantity(index, -1)" 
-                                class="w-8 h-8 flex items-center justify-center rounded-lg bg-background text-secondary hover:text-accent border border-border hover:border-accent/30 transition-all">
-                                <i class="fa-solid fa-minus text-xs"></i>
+                                class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-lg bg-background text-secondary hover:text-accent border border-border hover:border-accent/30 transition-all">
+                                <i class="fa-solid fa-minus text-[10px] md:text-xs"></i>
                             </button>
-                            <span class="px-3 py-1 bg-background border border-border rounded-lg text-sm font-bold text-primary min-w-[3rem] text-center" x-text="cartItem.quantity"></span>
+                            <span class="px-2 py-1 bg-background border border-border rounded-lg text-xs md:text-sm font-bold text-primary min-w-[2.5rem] md:min-w-[3rem] text-center" x-text="cartItem.quantity"></span>
                             <button @click="updateCartQuantity(index, 1)" 
-                                class="w-8 h-8 flex items-center justify-center rounded-lg bg-background text-secondary hover:text-accent border border-border hover:border-accent/30 transition-all">
-                                <i class="fa-solid fa-plus text-xs"></i>
+                                class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-lg bg-background text-secondary hover:text-accent border border-border hover:border-accent/30 transition-all">
+                                <i class="fa-solid fa-plus text-[10px] md:text-xs"></i>
                             </button>
                         </div>
-                        <div class="text-right">
-                            <p class="text-sm font-bold text-primary">₱<span x-text="(cartItem.selectedPrice * cartItem.quantity).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})"></span></p>
+                        <div class="text-right flex-shrink-0">
+                            <p class="text-xs md:text-sm font-bold text-primary">₱<span x-text="(cartItem.selectedPrice * cartItem.quantity).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})"></span></p>
                         </div>
                     </div>
                 </template>
 
-                <div x-show="cart.length === 0" class="flex flex-col items-center justify-center h-full text-secondary/20">
-                    <i class="fa-solid fa-shopping-basket text-4xl mb-3"></i>
-                    <p class="text-sm font-medium">Your cart is empty</p>
+                <div x-show="cart.length === 0" class="flex flex-col items-center justify-center py-10 lg:h-full text-secondary/20">
+                    <i class="fa-solid fa-shopping-basket text-3xl md:text-4xl mb-3"></i>
+                    <p class="text-xs md:text-sm font-medium">Your cart is empty</p>
                 </div>
             </div>
 
-            <div class="sticky bottom-0 left-0 p-6 bg-background border-t border-border space-y-3 z-10">
+            <div class="p-4 md:p-6 bg-background border-t border-border space-y-3 lg:sticky lg:bottom-0">
                 <div class="space-y-3">
                     <div>
-                        <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-widest">Bargained Price (Optional)</label>
+                        <label class="block text-[10px] font-bold text-secondary mb-1.5 uppercase tracking-widest">Bargained Price (Optional)</label>
                         <div class="relative">
-                            <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-secondary/30">₱</span>
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-secondary/30 text-xs">₱</span>
                             <input type="number" x-model="bargainedPrice" @input="calculateFinalTotal()"
                                 placeholder="0"
-                                class="w-full pl-8 pr-4 py-2.5 bg-surface border border-border focus:ring-1 focus:ring-accent focus:border-accent rounded-lg text-sm font-bold outline-none transition-all">
+                                class="w-full pl-8 pr-4 py-2 bg-surface border border-border focus:ring-1 focus:ring-accent focus:border-accent rounded-lg text-xs md:text-sm font-bold outline-none transition-all">
                         </div>
                     </div>
 
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-secondary uppercase tracking-widest">Item Photo (Proof)</span>
+                        <span class="text-[10px] font-bold text-secondary uppercase tracking-widest">Item Photos (Proof)</span>
                         <button @click="openCameraModal('checkout')" 
-                            class="text-xs font-bold text-accent hover:text-accent-hover transition-colors">
+                            :disabled="cart.length === 0"
+                            class="text-[10px] font-bold text-accent hover:text-accent-hover transition-colors disabled:opacity-50">
                             <i class="fa-solid fa-camera mr-1"></i>
-                            <span x-text="checkoutCapturedImage ? 'Change Photo' : 'Take Photo'"></span>
+                            <span x-text="checkoutCapturedImages.length < cartTotalQuantity() ? 'Capture ' + (checkoutCapturedImages.length + 1) + ' of ' + cartTotalQuantity() : 'Change Photos'"></span>
                         </button>
                     </div>
                     
-                    <div x-show="checkoutCapturedImage" class="relative">
-                        <img :src="checkoutCapturedImage" class="w-full h-32 object-cover rounded-lg border border-border">
-                        <div class="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded text-xs font-bold">
-                            <i class="fa-solid fa-check mr-1"></i>Captured
-                        </div>
+                    <div x-show="checkoutCapturedImages.length > 0" class="grid grid-cols-4 gap-2">
+                        <template x-for="(img, idx) in checkoutCapturedImages" :key="idx">
+                            <div class="relative group">
+                                <img :src="img" class="w-full h-10 md:h-12 object-cover rounded-lg border border-border">
+                                <button @click="checkoutCapturedImages.splice(idx, 1)" class="absolute -top-1 -right-1 bg-red-500 text-white w-4 h-4 rounded-full text-[8px] flex items-center justify-center">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </template>
                     </div>
                 </div>
 
                 <div class="flex justify-between items-end pt-2 border-t border-border/50">
-                    <span class="text-primary font-bold text-sm">Total</span>
-                    <span class="text-2xl font-bold text-primary">₱<span x-text="finalTotal()"></span></span>
+                    <span class="text-primary font-bold text-xs md:text-sm">Total</span>
+                    <span class="text-xl md:text-2xl font-bold text-primary">₱<span x-text="finalTotal()"></span></span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 mt-6">
+                <div class="grid grid-cols-2 gap-3 mt-4 md:mt-6">
                     <button @click="openPaymentModal('cash')" :disabled="cart.length === 0" 
-                        class="bg-surface border border-border py-3 rounded-lg font-bold text-xs flex flex-col items-center gap-1.5 hover:border-accent/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i class="fa-solid fa-money-bill-wave text-accent"></i>
+                        class="bg-surface border border-border py-2.5 md:py-3 rounded-lg font-bold text-[10px] md:text-xs flex flex-col items-center gap-1 hover:border-accent/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-money-bill-wave text-accent text-sm md:text-base"></i>
                         Cash
                     </button>
                     <button @click="openPaymentModal('epayment')" :disabled="cart.length === 0"
-                        class="bg-[#007DFE] text-white py-3 rounded-lg font-bold text-xs flex flex-col items-center gap-1.5 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i class="fa-solid fa-qrcode"></i>
-                        E-Payment (QR)
+                        class="bg-[#007DFE] text-white py-2.5 md:py-3 rounded-lg font-bold text-[10px] md:text-xs flex flex-col items-center gap-1 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-qrcode text-sm md:text-base"></i>
+                        E-Payment
                     </button>
                 </div>
             </div>
@@ -369,24 +382,31 @@ require_once __DIR__ . '/../layouts/header.php';
                         class="w-full px-4 py-2.5 bg-background border border-border focus:ring-1 focus:ring-accent focus:border-accent rounded-lg outline-none transition-all text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-widest">Item Photo (Proof)</label>
+                    <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-widest">Item Photos (Proof) <span class="text-accent">*</span></label>
                     <div class="space-y-3">
                         <div class="flex gap-2">
                             <button @click="openCameraModal('reservation')" type="button"
                                 class="flex-1 bg-surface border border-border py-3 rounded-lg font-bold text-xs hover:border-accent/30 transition-all">
                                 <i class="fa-solid fa-camera mr-1"></i>
-                                <span x-text="reservationCapturedImage ? 'Change Photo' : 'Take Photo'"></span>
+                                <span x-text="reservationCapturedImages.length < (reservationForm.quantity || 1) ? 'Capture Photo ' + (reservationCapturedImages.length + 1) + ' of ' + (reservationForm.quantity || 1) : 'Change Photos'"></span>
                             </button>
                         </div>
-                        <div x-show="reservationCapturedImage" class="relative">
-                            <img :src="reservationCapturedImage" class="w-full h-32 object-cover rounded-lg border border-border">
-                            <div class="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded text-xs font-bold">
-                                <i class="fa-solid fa-check mr-1"></i>Captured
-                            </div>
+                        <div x-show="reservationCapturedImages.length > 0" class="grid grid-cols-4 gap-2">
+                            <template x-for="(img, idx) in reservationCapturedImages" :key="idx">
+                                <div class="relative group">
+                                    <img :src="img" class="w-full h-12 object-cover rounded-lg border border-border">
+                                    <button @click="reservationCapturedImages.splice(idx, 1)" type="button" class="absolute -top-1 -right-1 bg-red-500 text-white w-4 h-4 rounded-full text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                        <div x-show="reservationCapturedImages.length === (reservationForm.quantity || 1)" class="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-[10px] font-bold flex items-center gap-2 border border-green-100">
+                            <i class="fa-solid fa-check-double"></i> All photos captured!
                         </div>
                     </div>
                 </div>
-                <button type="submit" :disabled="!reservationCapturedImage"
+                <button type="submit" :disabled="reservationCapturedImages.length < (reservationForm.quantity || 1)"
                     class="w-full bg-accent text-white py-4 rounded-lg font-bold text-sm hover:bg-accent-hover transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
                     Reserve Item
                 </button>
@@ -440,13 +460,13 @@ require_once __DIR__ . '/../layouts/header.php';
                     <div class="rounded-2xl border border-border p-4 space-y-3">
                         <h4 class="text-xs font-bold uppercase tracking-widest text-secondary">Payment Category</h4>
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <button type="button" @click="selectedEpaymentCategory = 'ewallet'" :class="selectedEpaymentCategory === 'ewallet' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
+                            <button type="button" @click="selectedEpaymentCategory = 'ewallet'; selectedEpaymentMethod = ''" :class="selectedEpaymentCategory === 'ewallet' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
                                 <span>E-Wallet</span>
                             </button>
-                            <button type="button" @click="selectedEpaymentCategory = 'card'" :class="selectedEpaymentCategory === 'card' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
+                            <button type="button" @click="selectedEpaymentCategory = 'card'; selectedEpaymentMethod = ''" :class="selectedEpaymentCategory === 'card' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
                                 <span>Card</span>
                             </button>
-                            <button type="button" @click="selectedEpaymentCategory = 'bank'" :class="selectedEpaymentCategory === 'bank' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
+                            <button type="button" @click="selectedEpaymentCategory = 'bank'; selectedEpaymentMethod = ''" :class="selectedEpaymentCategory === 'bank' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
                                 <span>Bank Transfer</span>
                             </button>
                         </div>
@@ -465,7 +485,13 @@ require_once __DIR__ . '/../layouts/header.php';
                     <template x-if="selectedEpaymentCategory === 'card'">
                         <div class="rounded-2xl border border-border p-4 space-y-3">
                             <h4 class="text-xs font-bold uppercase tracking-widest text-secondary">Card</h4>
-                            <div class="space-y-3">
+                            <div class="grid grid-cols-1 gap-3">
+                                <button type="button" @click="selectedEpaymentMethod = 'card'" :class="selectedEpaymentMethod === 'card' ? 'bg-accent text-white' : 'bg-surface text-primary border border-border'" class="w-full rounded-xl px-3 py-4 text-left text-sm font-bold transition-all">
+                                    <span>Visa / Mastercard / Debit</span>
+                                </button>
+                            </div>
+                            
+                            <div x-show="selectedEpaymentMethod === 'card'" class="space-y-3 pt-3 border-t border-border/50" x-cloak>
                                 <div>
                                     <label class="block text-xs font-bold text-secondary mb-1 uppercase tracking-widest">Cardholder Name <span class="text-accent">*</span></label>
                                     <input type="text" x-model="cardHolderName" placeholder="Full Name" class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm">
@@ -697,11 +723,9 @@ function posApp() {
         lastSaleId: '',
         receiptPaymentMethod: '',
         checkoutCameraActive: false,
-        checkoutCapturedImage: null,
-        checkoutImageData: null,
+        checkoutCapturedImages: [],
         reservationCameraActive: false,
-        reservationCapturedImage: null,
-        reservationImageData: null,
+        reservationCapturedImages: [],
         cameraModalActive: false,
         activeCameraType: null,
         modalCapturedImage: null,
@@ -710,6 +734,10 @@ function posApp() {
             contactNumber: '',
             duration: 1,
             quantity: 1
+        },
+
+        cartTotalQuantity() {
+            return this.cart.reduce((sum, item) => sum + item.quantity, 0);
         },
 
         get categoryFilters() {
@@ -791,8 +819,7 @@ function posApp() {
             this.reservationForm.customerName = '';
             this.reservationForm.contactNumber = '';
             this.reservationForm.duration = 1;
-            this.reservationCapturedImage = null;
-            this.reservationImageData = null;
+            this.reservationCapturedImages = [];
         },
 
         selectPrice(price) {
@@ -853,8 +880,8 @@ function posApp() {
                 alert('Please enter a valid customer name and 11-digit contact number.');
                 return;
             }
-            if (!this.reservationCapturedImage || !this.reservationSelectedPrice) {
-                alert('Please capture a photo and select a reservation price before continuing.');
+            if (this.reservationCapturedImages.length < quantity || !this.reservationSelectedPrice) {
+                alert('Please capture all ' + quantity + ' photos before continuing.');
                 return;
             }
             if (quantity < 1) {
@@ -868,7 +895,7 @@ function posApp() {
             formData.append('contact_number', contactNumber);
             formData.append('duration', this.reservationForm.duration);
             formData.append('quantity', quantity);
-            formData.append('image', this.reservationImageData);
+            formData.append('images', JSON.stringify(this.reservationCapturedImages));
             formData.append('price', this.reservationSelectedPrice);
             
             try {
@@ -1162,6 +1189,11 @@ function posApp() {
             const paymentMethod = method === 'cash' ? 'cash' : this.selectedEpaymentMethod;
             const finalAmount = parseFloat(this.finalTotal().replace(/,/g, ''));
             
+            if (this.checkoutCapturedImages.length < this.cartTotalQuantity()) {
+                alert('Please capture all ' + this.cartTotalQuantity() + ' photos before checking out.');
+                return;
+            }
+
             try {
                 const response = await fetch('/thrift_pos/pos/checkout', {
                     method: 'POST',
@@ -1176,7 +1208,7 @@ function posApp() {
                         payment_method: paymentMethod,
                         cash_received: method === 'cash' ? parseFloat(this.cashReceived) : null,
                         change: method === 'cash' ? parseFloat(this.change) : null,
-                        image: this.checkoutImageData
+                        images: this.checkoutCapturedImages
                     })
                 });
 
@@ -1252,13 +1284,28 @@ function posApp() {
             this.receiptModal = false;
             this.cart = [];
             this.lastSaleId = '';
-            this.checkoutCapturedImage = null;
-            this.checkoutImageData = null;
+            this.checkoutCapturedImages = [];
             this.bargainedPrice = '';
         },
 
         openCameraModal(cameraType) {
             this.activeCameraType = cameraType;
+            
+            // Check if we need more photos
+            if (cameraType === 'checkout' && this.checkoutCapturedImages.length >= this.cartTotalQuantity()) {
+                if (confirm('All photos already captured. Retake all?')) {
+                    this.checkoutCapturedImages = [];
+                } else {
+                    return;
+                }
+            } else if (cameraType === 'reservation' && this.reservationCapturedImages.length >= (this.reservationForm.quantity || 1)) {
+                if (confirm('All photos already captured. Retake all?')) {
+                    this.reservationCapturedImages = [];
+                } else {
+                    return;
+                }
+            }
+
             this.cameraModalActive = true;
             this.modalCapturedImage = null;
             this.$nextTick(() => {
@@ -1356,11 +1403,19 @@ function posApp() {
             if (!this.modalCapturedImage) return;
 
             if (this.activeCameraType === 'checkout') {
-                this.checkoutCapturedImage = this.modalCapturedImage;
-                this.checkoutImageData = this.modalCapturedImage;
+                this.checkoutCapturedImages.push(this.modalCapturedImage);
+                if (this.checkoutCapturedImages.length < this.cartTotalQuantity()) {
+                    this.retakeModalPhoto();
+                    // Keep camera open for next photo
+                    return;
+                }
             } else if (this.activeCameraType === 'reservation') {
-                this.reservationCapturedImage = this.modalCapturedImage;
-                this.reservationImageData = this.modalCapturedImage;
+                this.reservationCapturedImages.push(this.modalCapturedImage);
+                if (this.reservationCapturedImages.length < (this.reservationForm.quantity || 1)) {
+                    this.retakeModalPhoto();
+                    // Keep camera open for next photo
+                    return;
+                }
             }
 
             this.closeCameraModal();

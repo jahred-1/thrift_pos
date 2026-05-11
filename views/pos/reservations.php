@@ -10,13 +10,15 @@ $base_url = $base_url ?? '';
 <div x-data="reservationsApp()" x-init="init()" class="flex min-h-screen">
     <?php require_once __DIR__ . '/../layouts/sidebar.php'; ?>
 
-    <main class="flex-1 ml-20 md:ml-64 bg-background min-h-screen p-8">
-        <header class="mb-10">
-            <h1 class="text-2xl font-extrabold text-primary tracking-tight">Customer Reservations</h1>
-           
+    <main :class="$store.sidebar.open ? 'ml-0 md:ml-64' : 'ml-0 md:ml-20 lg:ml-64'" class="flex-1 bg-background min-h-screen p-4 md:p-8 transition-soft">
+        <header class="mb-6 md:mb-10 flex items-center gap-4">
+            <button @click="$store.sidebar.toggle()" class="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-primary md:hidden">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <h1 class="text-xl md:text-2xl font-extrabold text-primary tracking-tight">Customer Reservations</h1>
         </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
             <?php foreach ($reservations as $res): 
                 $remainingDays = null;
                 $hasExpirationDate = isset($res['expiration_date']) && !empty($res['expiration_date']);
@@ -36,7 +38,15 @@ $base_url = $base_url ?? '';
                     $remainingDays = $interval->invert ? -1 : $interval->days;
                 }
             ?>
-            <div class="bg-surface rounded-xl p-6 shadow-sm border border-border transition-all hover:border-accent/30 relative group/card">
+            <div x-data="{ activeIdx: 0, images: <?php 
+                $resImages = json_decode($res['image_url'], true);
+                if (!is_array($resImages)) {
+                    $resImages = !empty($res['image_url']) ? [$res['image_url']] : [];
+                }
+                echo htmlspecialchars(json_encode($resImages)); 
+            ?> }" 
+            @sync-index.window="if ($event.detail.id === <?php echo $res['id']; ?>) activeIdx = $event.detail.index"
+            class="bg-surface rounded-xl p-6 shadow-sm border border-border transition-all hover:border-accent/30 relative group/card">
                 <div class="flex items-start justify-between mb-6">
                     <div class="flex items-center gap-4">
                         <div>
@@ -68,11 +78,29 @@ $base_url = $base_url ?? '';
                     </div>
                 </div>
 
-                <?php if (!empty($res['image_url'])): ?>
-                <div class="mb-4">
-                    <img src="<?php echo htmlspecialchars($res['image_url']); ?>" class="w-full h-32 object-cover rounded-lg border border-border" alt="Reservation Image">
+                <div x-show="images.length > 0" class="mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[9px] font-bold text-secondary uppercase tracking-widest" x-text="'Item ' + (activeIdx + 1)"></span>
+                        <span class="text-[9px] font-bold text-secondary/40" x-text="(activeIdx + 1) + ' / ' + images.length"></span>
+                    </div>
+                    <div class="relative group/carousel">
+                        <div class="cursor-pointer hover:ring-2 hover:ring-accent transition-all rounded-lg overflow-hidden" @click="showImageModal(<?php echo $res['id']; ?>, images, activeIdx)">
+                            <img :src="images[activeIdx]" class="w-full h-48 object-cover" alt="Reservation Image">
+                        </div>
+                        
+                        <!-- Navigation Arrows -->
+                        <template x-if="images.length > 1">
+                            <div class="absolute inset-0 flex items-center justify-between px-2 pointer-events-none opacity-0 group-hover/carousel:opacity-100 transition-opacity">
+                                <button @click.stop="activeIdx = (activeIdx - 1 + images.length) % images.length" class="pointer-events-auto w-8 h-8 rounded-full bg-surface/90 backdrop-blur-sm border border-border flex items-center justify-center text-primary hover:bg-accent hover:text-white transition-all shadow-sm">
+                                    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                                </button>
+                                <button @click.stop="activeIdx = (activeIdx + 1) % images.length" class="pointer-events-auto w-8 h-8 rounded-full bg-surface/90 backdrop-blur-sm border border-border flex items-center justify-center text-primary hover:bg-accent hover:text-white transition-all shadow-sm">
+                                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
                 </div>
-                <?php endif; ?>
                 
                 <div class="bg-background rounded-lg p-4 mb-6 border border-border space-y-3">
                     <div>
@@ -329,6 +357,34 @@ $base_url = $base_url ?? '';
                 </form>
             </div>
         </div>
+
+        <!-- Image Modal -->
+        <div x-show="imageModalOpen" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-primary/40 backdrop-blur-sm" @click.away="imageModalOpen = false">
+            <div class="bg-surface rounded-xl overflow-hidden shadow-xl max-w-2xl w-full border border-border scale-in">
+                <div class="p-4 border-b border-border flex items-center justify-between bg-surface">
+                    <h3 class="text-sm font-bold text-primary uppercase tracking-widest" x-text="modalTitle"></h3>
+                    <div class="flex items-center gap-4">
+                        <span class="text-[10px] font-bold text-secondary/40" x-text="(modalActiveIdx + 1) + ' / ' + modalImages.length"></span>
+                        <button @click="imageModalOpen = false" class="text-secondary hover:text-primary transition-soft"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <div class="p-2 bg-background relative group/modal-carousel">
+                    <img :src="modalImageUrl" class="w-full h-auto max-h-[70vh] object-contain rounded-lg" alt="Full Preview">
+                    
+                    <!-- Modal Navigation Arrows -->
+                    <template x-if="modalImages.length > 1">
+                        <div class="absolute inset-0 flex items-center justify-between px-4 pointer-events-none">
+                            <button @click="prevModalImage()" class="pointer-events-auto w-10 h-10 rounded-full bg-surface/90 backdrop-blur-sm border border-border flex items-center justify-center text-primary hover:bg-accent hover:text-white transition-all shadow-lg">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <button @click="nextModalImage()" class="pointer-events-auto w-10 h-10 rounded-full bg-surface/90 backdrop-blur-sm border border-border flex items-center justify-center text-primary hover:bg-accent hover:text-white transition-all shadow-lg">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
     </main>
 </div>
 
@@ -336,7 +392,6 @@ $base_url = $base_url ?? '';
 function reservationsApp() {
     return {
         darkMode: localStorage.getItem('darkMode') === 'true' || '<?php echo $_SESSION['theme'] ?? 'light'; ?>' === 'dark',
-        sidebarOpen: localStorage.getItem('sidebarOpen') === 'true',
         showPaymentModal: false,
         selectedReservation: null,
         paymentMethod: 'cash',
@@ -357,12 +412,47 @@ function reservationsApp() {
         cardNumber: '',
         cardCvv: '',
         cardExpiry: '',
+        imageModalOpen: false,
+        modalImageUrl: '',
+        modalTitle: 'Item Photo',
+        modalImages: [],
+        modalActiveIdx: 0,
+        modalReservationId: null,
         init() {
             this.$watch('darkMode', val => localStorage.setItem('darkMode', val));
-            this.$watch('sidebarOpen', val => localStorage.setItem('sidebarOpen', val));
             window.addEventListener('darkModeChanged', (e) => {
                 this.darkMode = e.detail;
             });
+        },
+        showImageModal(resId, images, index) {
+            this.modalReservationId = resId;
+            this.modalImages = images;
+            this.modalActiveIdx = index;
+            this.updateModalContent();
+            this.imageModalOpen = true;
+        },
+        updateModalContent() {
+            if (this.modalImages.length > 0) {
+                this.modalImageUrl = this.modalImages[this.modalActiveIdx];
+                this.modalTitle = 'Item ' + (this.modalActiveIdx + 1);
+                
+                // Sync back to the card in the background
+                window.dispatchEvent(new CustomEvent('sync-index', {
+                    detail: { id: this.modalReservationId, index: this.modalActiveIdx }
+                }));
+            }
+        },
+        nextModalImage() {
+            if (this.modalImages.length > 1) {
+                this.modalActiveIdx = (this.modalActiveIdx + 1) % this.modalImages.length;
+                this.updateModalContent();
+            }
+        },
+        prevModalImage() {
+            if (this.modalImages.length > 1) {
+                this.modalActiveIdx = (this.modalActiveIdx - 1 + this.modalImages.length) % this.modalImages.length;
+                this.updateModalContent();
+            }
         },
         getDiscountedPrice(price, tagColor) {
             const discounts = {

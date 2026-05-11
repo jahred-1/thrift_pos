@@ -34,11 +34,15 @@ function formatPaymentLabel($method) {
 <div x-data="dashboardApp()" x-init="init()" class="flex min-h-screen transition-all duration-300" :class="{ 'dark': darkMode }">
     <?php require_once __DIR__ . '/../layouts/sidebar.php'; ?>
 
-    <main :class="sidebarOpen ? 'ml-64' : 'ml-20 md:ml-64'" class="flex-1 bg-background min-h-screen p-4 md:p-8 transition-all duration-300">
+    <main :class="$store.sidebar.open ? 'ml-0 md:ml-64' : 'ml-0 md:ml-20 lg:ml-64'" class="flex-1 bg-background min-h-screen p-4 md:p-8 transition-all duration-300">
         <header class="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-extrabold text-primary tracking-tight">Business Overview</h1>
-                
+            <div class="flex items-center gap-4">
+                <button @click="$store.sidebar.toggle()" class="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-primary md:hidden">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-primary tracking-tight">Business Overview</h1>
+                </div>
             </div>
             <div class="flex items-center gap-3">
                 <div class="px-4 py-2 bg-surface rounded-lg border border-border flex items-center gap-2 shadow-sm">
@@ -49,120 +53,121 @@ function formatPaymentLabel($method) {
         </header>
 
         <!-- Stats Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-10">
             <!-- Revenue Today -->
-            <div class="bg-surface p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-coins text-lg"></i>
+            <div class="bg-surface p-4 md:p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
+                <div class="flex items-center justify-between mb-2 md:mb-4">
+                    <div class="w-8 h-8 md:w-10 md:h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-coins text-sm md:text-lg"></i>
                     </div>
-                    <span class="text-xs font-bold text-secondary tracking-wider uppercase">Revenue Today</span>
+                    <span class="text-[9px] md:text-xs font-bold text-secondary tracking-wider uppercase">Revenue Today</span>
                 </div>
-                <h2 class="text-2xl font-bold text-primary tracking-tight">₱<?php echo number_format($stats['sales_on_date'], 2); ?></h2>
+                <h2 class="text-base md:text-2xl font-bold text-primary tracking-tight">₱<?php echo number_format($stats['sales_on_date'], 2); ?></h2>
             </div>
 
             <!-- Available Items -->
-            <div class="bg-surface p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-box-open text-lg"></i>
+            <div class="bg-surface p-4 md:p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
+                <div class="flex items-center justify-between mb-2 md:mb-4">
+                    <div class="w-8 h-8 md:w-10 md:h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-box-open text-sm md:text-lg"></i>
                     </div>
-                    <span class="text-xs font-bold text-secondary tracking-wider uppercase">Available Items</span>
+                    <span class="text-[9px] md:text-xs font-bold text-secondary tracking-wider uppercase">Available Items</span>
                 </div>
-                <h2 class="text-2xl font-bold text-primary tracking-tight"><?php echo $stats['available']; ?></h2>
+                <h2 class="text-base md:text-2xl font-bold text-primary tracking-tight"><?php echo $stats['available']; ?></h2>
             </div>
 
             <!-- Reserved Items -->
-            <div class="bg-surface p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-clock text-lg"></i>
+            <div class="bg-surface p-4 md:p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
+                <div class="flex items-center justify-between mb-2 md:mb-4">
+                    <div class="w-8 h-8 md:w-10 md:h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-clock text-sm md:text-lg"></i>
                     </div>
-                    <span class="text-xs font-bold text-secondary tracking-wider uppercase">Reserved</span>
+                    <span class="text-[9px] md:text-xs font-bold text-secondary tracking-wider uppercase">Reserved</span>
                 </div>
-                <h2 class="text-2xl font-bold text-primary tracking-tight"><?php echo $stats['reserved']; ?></h2>
+                <h2 class="text-base md:text-2xl font-bold text-primary tracking-tight"><?php echo $stats['reserved']; ?></h2>
             </div>
 
             <!-- Items Sold -->
-            <div class="bg-surface p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-tags text-lg"></i>
+            <div class="bg-surface p-4 md:p-6 rounded-xl shadow-sm border border-border transition-soft hover:border-accent/30">
+                <div class="flex items-center justify-between mb-2 md:mb-4">
+                    <div class="w-8 h-8 md:w-10 md:h-10 bg-accent/10 text-accent rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-tags text-sm md:text-lg"></i>
                     </div>
-                    <span class="text-xs font-bold text-secondary tracking-wider uppercase">Sold Items</span>
+                    <span class="text-[9px] md:text-xs font-bold text-secondary tracking-wider uppercase">Sold Items</span>
                 </div>
-                <h2 class="text-2xl font-bold text-primary tracking-tight"><?php echo $stats['items_sold']; ?></h2>
+                <h2 class="text-base md:text-2xl font-bold text-primary tracking-tight"><?php echo $stats['items_sold']; ?></h2>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <!-- Earnings Calendar -->
-            <div class="bg-surface rounded-3xl p-6 shadow-sm border border-border">
+            <div class="bg-surface rounded-3xl p-4 md:p-6 shadow-sm border border-border overflow-hidden">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <div>
                         <h3 class="text-lg font-bold text-primary">Earnings Calendar</h3>
-                        <p class="text-sm text-secondary mt-1">Overview of daily revenue for the selected month.</p>
+                        <p class="text-sm text-secondary mt-1">Daily revenue overview.</p>
                     </div>
                     <div class="inline-flex items-center gap-2">
-                        <button type="button" @click="window.location.href = '<?php echo $base_url; ?>/dashboard?date=' + '<?php echo date('Y-m-d', strtotime($stats['selected_date'].' -1 month')); ?>'" class="w-10 h-10 rounded-2xl bg-background border border-border text-secondary hover:border-accent hover:text-accent transition-all">
-                            <i class="fa-solid fa-chevron-left"></i>
+                        <button type="button" @click="window.location.href = '<?php echo $base_url; ?>/dashboard?date=' + '<?php echo date('Y-m-d', strtotime($stats['selected_date'].' -1 month')); ?>'" class="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-background border border-border text-secondary hover:border-accent hover:text-accent transition-all">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
                         </button>
-                        <div class="px-4 py-2 rounded-2xl bg-background border border-border text-sm font-semibold text-primary">
+                        <div class="px-3 py-1.5 md:px-4 md:py-2 rounded-xl md:rounded-2xl bg-background border border-border text-[10px] md:text-sm font-semibold text-primary">
                             <?php echo date('F Y', strtotime($stats['selected_date'])); ?>
                         </div>
-                        <button type="button" @click="window.location.href = '<?php echo $base_url; ?>/dashboard?date=' + '<?php echo date('Y-m-d', strtotime($stats['selected_date'].' +1 month')); ?>'" class="w-10 h-10 rounded-2xl bg-background border border-border text-secondary hover:border-accent hover:text-accent transition-all">
-                            <i class="fa-solid fa-chevron-right"></i>
+                        <button type="button" @click="window.location.href = '<?php echo $base_url; ?>/dashboard?date=' + '<?php echo date('Y-m-d', strtotime($stats['selected_date'].' +1 month')); ?>'" class="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-background border border-border text-secondary hover:border-accent hover:text-accent transition-all">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
                         </button>
                     </div>
                 </div>
-                <div class="grid grid-cols-7 gap-2 text-[10px] uppercase tracking-[0.25em] text-secondary mb-3">
-                    <div class="text-center py-2 rounded-2xl bg-background">Sun</div>
-                    <div class="text-center py-2 rounded-2xl bg-background">Mon</div>
-                    <div class="text-center py-2 rounded-2xl bg-background">Tue</div>
-                    <div class="text-center py-2 rounded-2xl bg-background">Wed</div>
-                    <div class="text-center py-2 rounded-2xl bg-background">Thu</div>
-                    <div class="text-center py-2 rounded-2xl bg-background">Fri</div>
-                    <div class="text-center py-2 rounded-2xl bg-background">Sat</div>
-                </div>
-                <div class="grid grid-cols-7 gap-3">
-                    <?php
-                    $monthStart = strtotime(date('Y-m-01', strtotime($stats['selected_date'])));
-                    $daysInMonth = date('t', $monthStart);
-                    $startDayOfWeek = date('w', $monthStart);
-                    $maxAmount = $earningsCalendarData ? max($earningsCalendarData) : 0;
-                    for ($blank = 0; $blank < $startDayOfWeek; $blank++):
-                    ?>
-                        <div class="min-h-[7rem] rounded-3xl bg-background border border-border"></div>
-                    <?php endfor; ?>
-                    <?php for ($day = 1; $day <= $daysInMonth; $day++):
-                        $dayKey = date('Y-m-d', strtotime(sprintf('%s-%02d', date('Y-m', $monthStart), $day)));
-                        $amount = $earningsCalendarData[$dayKey] ?? 0;
-                        $hasSales = $amount > 0;
-                        $isSelected = $dayKey === $stats['selected_date'];
-                        $cellClass = $isSelected ? 'border-accent/60 ring-1 ring-accent/15 bg-accent/5' : 'bg-background';
-                        $progressWidth = $maxAmount > 0 ? min(100, ($amount / $maxAmount) * 100) : 0;
-                    ?>
-                    <div class="min-h-[7rem] p-4 rounded-3xl border border-border <?php echo $cellClass; ?>">
-                        <div class="flex items-start justify-between gap-2">
-                            <span class="text-sm font-bold text-primary"><?php echo $day; ?></span>
-                            <?php if ($isSelected): ?>
-                                <span class="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">Today</span>
-                            <?php endif; ?>
+                
+                <div class="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                    <div class="min-w-[600px] sm:min-w-0">
+                        <div class="grid grid-cols-7 gap-1 md:gap-2 text-[8px] md:text-[10px] uppercase tracking-wider md:tracking-[0.25em] text-secondary mb-3">
+                            <div class="text-center py-2 rounded-xl bg-background">Sun</div>
+                            <div class="text-center py-2 rounded-xl bg-background">Mon</div>
+                            <div class="text-center py-2 rounded-xl bg-background">Tue</div>
+                            <div class="text-center py-2 rounded-xl bg-background">Wed</div>
+                            <div class="text-center py-2 rounded-xl bg-background">Thu</div>
+                            <div class="text-center py-2 rounded-xl bg-background">Fri</div>
+                            <div class="text-center py-2 rounded-xl bg-background">Sat</div>
                         </div>
-                        <?php if ($hasSales): ?>
-                            <p class="text-sm font-bold text-emerald-700 mt-3">₱<?php echo number_format($amount, 2); ?></p>
-                            <div class="mt-3 h-2 rounded-full bg-background border border-border overflow-hidden">
-                                <div class="h-full bg-emerald-500 rounded-full" style="width: <?php echo $progressWidth; ?>%;"></div>
+                        <div class="grid grid-cols-7 gap-1.5 md:gap-3">
+                            <?php
+                            $monthStart = strtotime(date('Y-m-01', strtotime($stats['selected_date'])));
+                            $daysInMonth = date('t', $monthStart);
+                            $startDayOfWeek = date('w', $monthStart);
+                            $maxAmount = $earningsCalendarData ? max($earningsCalendarData) : 0;
+                            for ($blank = 0; $blank < $startDayOfWeek; $blank++):
+                            ?>
+                                <div class="min-h-[5rem] md:min-h-[7rem] rounded-2xl md:rounded-3xl bg-background border border-border opacity-50"></div>
+                            <?php endfor; ?>
+                            <?php for ($day = 1; $day <= $daysInMonth; $day++):
+                                $dayKey = date('Y-m-d', strtotime(sprintf('%s-%02d', date('Y-m', $monthStart), $day)));
+                                $amount = $earningsCalendarData[$dayKey] ?? 0;
+                                $hasSales = $amount > 0;
+                                $isSelected = $dayKey === $stats['selected_date'];
+                                $cellClass = $isSelected ? 'border-accent/60 ring-1 ring-accent/15 bg-accent/5' : 'bg-background';
+                                $progressWidth = $maxAmount > 0 ? min(100, ($amount / $maxAmount) * 100) : 0;
+                            ?>
+                            <div class="min-h-[5rem] md:min-h-[7rem] p-2 md:p-4 rounded-2xl md:rounded-3xl border border-border <?php echo $cellClass; ?>">
+                                <div class="flex items-start justify-between gap-1">
+                                    <span class="text-[10px] md:text-sm font-bold text-primary"><?php echo $day; ?></span>
+                                    <?php if ($isSelected): ?>
+                                        <span class="text-[7px] md:text-[10px] font-semibold uppercase tracking-tighter md:tracking-[0.25em] text-accent">Today</span>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if ($hasSales): ?>
+                                    <p class="text-[10px] md:text-sm font-bold text-emerald-700 mt-1 md:mt-3 truncate">₱<?php echo number_format($amount, 0); ?></p>
+                                    <div class="mt-1 md:mt-3 h-1 md:h-2 rounded-full bg-background border border-border overflow-hidden">
+                                        <div class="h-full bg-emerald-500 rounded-full" style="width: <?php echo $progressWidth; ?>%;"></div>
+                                    </div>
+                                <?php else: ?>
+                                    <p class="text-[8px] md:text-[11px] text-secondary mt-1 md:mt-3 italic">No sales</p>
+                                <?php endif; ?>
                             </div>
-                            <div class="flex items-center gap-2 mt-3">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                <span class="text-[11px] text-secondary">Daily earnings</span>
-                            </div>
-                        <?php else: ?>
-                            <p class="text-[11px] text-secondary mt-3">No sales</p>
-                        <?php endif; ?>
+                            <?php endfor; ?>
+                        </div>
                     </div>
-                    <?php endfor; ?>
                 </div>
             </div>
 
@@ -221,12 +226,10 @@ function formatPaymentLabel($method) {
 function dashboardApp() {
     return {
         darkMode: localStorage.getItem('darkMode') === 'true' || '<?php echo $_SESSION['theme'] ?? 'light'; ?>' === 'dark',
-        sidebarOpen: localStorage.getItem('sidebarOpen') === 'true',
         selectedDate: '<?php echo $stats['selected_date']; ?>',
 
         init() {
             this.$watch('darkMode', val => localStorage.setItem('darkMode', val));
-            this.$watch('sidebarOpen', val => localStorage.setItem('sidebarOpen', val));
             window.addEventListener('darkModeChanged', (e) => {
                 this.darkMode = e.detail;
             });

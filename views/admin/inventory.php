@@ -7,23 +7,63 @@ $categories = $categories ?? [];
 <div x-data="inventoryApp()" class="flex min-h-screen" :class="{ 'dark': darkMode }">
     <?php require_once __DIR__ . '/../layouts/sidebar.php'; ?>
 
-    <main :class="sidebarOpen ? 'ml-64' : 'ml-20 md:ml-64'" class="flex-1 bg-[#f8fafc] min-h-screen p-6 transition-all duration-300">
-        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-            <div>
-                <h1 class="text-xl md:text-2xl font-bold text-gray-800 tracking-tight">Inventory Management</h1>
-            </div>
-            <div class="flex gap-3">
-                <button @click="showBulkModal = true" 
-                    class="bg-white text-gray-700 px-4 py-2.5 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 border border-gray-200 hover:border-gray-300 transition-all">
-                    <i class="fa-solid fa-upload"></i>
-                    Bulk Upload
+    <main :class="$store.sidebar.open ? 'ml-0 md:ml-64' : 'ml-0 md:ml-20 lg:ml-64'" class="flex-1 bg-[#f8fafc] min-h-screen p-4 md:p-6 transition-all duration-300">
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+            <div class="flex items-center gap-4">
+                <button @click="$store.sidebar.toggle()" class="w-10 h-10 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-800 md:hidden">
+                    <i class="fa-solid fa-bars"></i>
                 </button>
-                <!-- Add New Item button removed per request -->
+                <h1 class="text-xl md:text-2xl font-bold text-gray-800 tracking-tight">Inventory</h1>
+            </div>
+            <div class="flex w-full sm:w-auto gap-3">
+                <button @click="showBulkModal = true" 
+                    class="flex-1 sm:flex-none bg-white text-gray-700 px-4 py-2.5 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 border border-gray-200 hover:border-gray-300 transition-all">
+                    <i class="fa-solid fa-plus"></i>
+                    Add Item
+                </button>
             </div>
         </header>
 
-        <!-- Items Table -->
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <!-- Items Grid/List for Mobile -->
+        <div class="block lg:hidden space-y-4">
+            <template x-if="items.length === 0">
+                <div class="bg-white p-10 text-center rounded-xl border border-gray-200 text-sm text-gray-500">No inventory items found.</div>
+            </template>
+            <template x-for="item in items" :key="item.id">
+                <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-gray-900 truncate" x-text="item.name"></h3>
+                            <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold mt-1" x-text="item.category + ' • ' + item.gender"></p>
+                        </div>
+                        <p class="font-bold text-gray-900 flex-shrink-0 ml-2" x-text="'₱' + parseFloat(item.price).toLocaleString()"></p>
+                    </div>
+                    <div class="flex justify-between items-end pt-2 border-t border-gray-50">
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            <div class="flex flex-col">
+                                <span class="text-[9px] text-gray-400 font-bold uppercase">Stock</span>
+                                <span class="text-xs font-bold text-gray-900" x-text="item.stock + ' Avail'"></span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[9px] text-gray-400 font-bold uppercase">Sold</span>
+                                <span class="text-xs font-bold text-gray-600" x-text="item.stock_sold"></span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[9px] text-gray-400 font-bold uppercase">Res</span>
+                                <span class="text-xs font-bold text-gray-600" x-text="item.stock_reserved"></span>
+                            </div>
+                        </div>
+                        <button @click="editItem(item)" 
+                            class="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-50 text-gray-600 border border-gray-100">
+                            <i class="fa-solid fa-pen-to-square text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Items Table for Desktop -->
+        <div class="hidden lg:block bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -215,7 +255,6 @@ function inventoryApp() {
         showModal: false,
         editMode: false,
         currentItem: {},
-        sidebarOpen: localStorage.getItem('sidebarOpen') === 'true',
         items: <?php echo json_encode($items ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>,
         selectedSection: 'all',
         showBulkModal: false,
@@ -224,7 +263,6 @@ function inventoryApp() {
         ],
         init() {
             this.$watch('darkMode', val => localStorage.setItem('darkMode', val));
-            this.$watch('sidebarOpen', val => localStorage.setItem('sidebarOpen', val));
             window.addEventListener('darkModeChanged', (e) => {
                 this.darkMode = e.detail;
             });

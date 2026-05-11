@@ -70,6 +70,25 @@ $base_url = $base_url ?? '';
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.store('sidebar', {
+                open: window.innerWidth >= 768 ? (localStorage.getItem('sidebarOpen') !== 'false') : false,
+                toggle() {
+                    this.open = !this.open;
+                    if (window.innerWidth >= 768) {
+                        localStorage.setItem('sidebarOpen', this.open);
+                    }
+                },
+                set(val) {
+                    this.open = val;
+                    if (window.innerWidth >= 768) {
+                        localStorage.setItem('sidebarOpen', val);
+                    }
+                }
+            })
+        })
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }

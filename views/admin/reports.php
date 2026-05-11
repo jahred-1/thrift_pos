@@ -23,30 +23,33 @@ $selectedDate = $selectedDate ?? date('Y-m-d');
 <div x-data="reportsApp()" class="flex min-h-screen" :class="{ 'dark': darkMode }">
     <?php require_once __DIR__ . '/../layouts/sidebar.php'; ?>
 
-    <main :class="sidebarOpen ? 'ml-64' : 'ml-20 md:ml-64'" class="flex-1 bg-background min-h-screen p-4 md:p-8 transition-soft">
-        <header class="mb-6 md:mb-10">
+    <main :class="$store.sidebar.open ? 'ml-0 md:ml-64' : 'ml-0 md:ml-20 lg:ml-64'" class="flex-1 bg-background min-h-screen p-4 md:p-8 transition-soft">
+        <header class="mb-6 md:mb-10 flex items-center gap-4">
+            <button @click="$store.sidebar.toggle()" class="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-primary md:hidden">
+                <i class="fa-solid fa-bars"></i>
+            </button>
             <h1 class="text-xl md:text-2xl font-extrabold text-primary tracking-tight">Analytics & Reports</h1>
         </header>
 
         <div class="grid grid-cols-1 gap-6 md:gap-8">
             <!-- Date Filter -->
             <div class="bg-surface rounded-xl p-4 md:p-6 shadow-sm border border-border">
-                <div class="flex flex-col md:flex-row gap-4 items-start md:items-center">
+                <div class="flex flex-col gap-4">
                     <div class="flex-1">
                         <label class="block text-xs font-bold text-secondary mb-2 uppercase tracking-widest">Date Filter</label>
-                        <div class="flex gap-3">
+                        <div class="flex flex-col sm:flex-row gap-3">
                             <div class="relative flex-1">
                                 <i class="fa-solid fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-secondary/40 pointer-events-none"></i>
                                 <input type="date" x-model="selectedDate" @change="window.location.href = '<?php echo $base_url; ?>/reports?date=' + this.selectedDate"
                                     class="w-full pl-10 pr-4 py-2.5 bg-background border border-border focus:ring-1 focus:ring-accent focus:border-accent rounded-lg outline-none transition-all text-sm">
                             </div>
-                            <div class="flex gap-2">
+                            <div class="grid grid-cols-2 gap-2 sm:flex">
                                 <button @click="selectedDate = '<?php echo date('Y-m-d', strtotime('-1 day')); ?>'; window.location.href='<?php echo $base_url; ?>/reports?date=' + '<?php echo date('Y-m-d', strtotime('-1 day')); ?>'"
-                                    class="px-4 py-2.5 bg-background border border-border hover:border-accent/30 transition-all rounded-lg text-xs font-bold">
+                                    class="flex-1 sm:px-4 py-2.5 bg-background border border-border hover:border-accent/30 transition-all rounded-lg text-xs font-bold whitespace-nowrap text-center">
                                     Yesterday
                                 </button>
                                 <button @click="selectedDate = '<?php echo date('Y-m-d'); ?>'; window.location.href='<?php echo $base_url; ?>/reports?date=' + '<?php echo date('Y-m-d'); ?>'"
-                                    class="px-4 py-2.5 bg-accent text-white hover:bg-accent-hover transition-all rounded-lg text-xs font-bold">
+                                    class="flex-1 sm:px-4 py-2.5 bg-accent text-white hover:bg-accent-hover transition-all rounded-lg text-xs font-bold whitespace-nowrap text-center">
                                     Today
                                 </button>
                             </div>
@@ -97,11 +100,9 @@ $selectedDate = $selectedDate ?? date('Y-m-d');
 function reportsApp() {
     return {
         darkMode: localStorage.getItem('darkMode') === 'true', 
-        sidebarOpen: localStorage.getItem('sidebarOpen') === 'true',
         selectedDate: '<?php echo $selectedDate; ?>',
         init() {
             this.$watch('darkMode', val => localStorage.setItem('darkMode', val));
-            this.$watch('sidebarOpen', val => localStorage.setItem('sidebarOpen', val));
             window.addEventListener('darkModeChanged', (e) => {
                 this.darkMode = e.detail;
             });

@@ -90,7 +90,7 @@ class PosController extends Controller {
         $paymentMethod = $data['payment_method'];
         $cashReceived = isset($data['cash_received']) ? (float) $data['cash_received'] : null;
         $change = isset($data['change']) ? (float) $data['change'] : null;
-        $imageData = isset($data['image']) ? $data['image'] : null;
+        $imagesData = isset($data['images']) ? $data['images'] : null;
 
         if (!is_array($items) || count($items) === 0) {
             $this->json(['success' => false, 'message' => 'Cart cannot be empty.']);
@@ -107,32 +107,36 @@ class PosController extends Controller {
         try {
             $db->beginTransaction();
 
-            $imageUrl = null;
-            if ($imageData) {
+            $imageUrls = [];
+            if (is_array($imagesData)) {
                 $upload_dir = __DIR__ . '/../../../public/uploads/';
                 if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
                 
-                $imageData = str_replace('data:image/png;base64,', '', $imageData);
-                $imageData = str_replace('data:image/jpeg;base64,', '', $imageData);
-                $imageData = str_replace('data:image/jpg;base64,', '', $imageData);
-                $imageData = str_replace(' ', '+', $imageData);
-                $imageData = base64_decode($imageData);
-                
-                $file_name = 'sale_' . time() . '_' . uniqid() . '.png';
-                $target_file = $upload_dir . $file_name;
-                
-                if (file_put_contents($target_file, $imageData)) {
-                    $imageUrl = '/thrift_pos/uploads/' . $file_name;
+                foreach ($imagesData as $idx => $imgData) {
+                    $imgData = str_replace('data:image/png;base64,', '', $imgData);
+                    $imgData = str_replace('data:image/jpeg;base64,', '', $imgData);
+                    $imgData = str_replace('data:image/jpg;base64,', '', $imgData);
+                    $imgData = str_replace(' ', '+', $imgData);
+                    $imgData = base64_decode($imgData);
+                    
+                    $file_name = 'sale_' . time() . '_' . uniqid() . '_' . $idx . '.png';
+                    $target_file = $upload_dir . $file_name;
+                    
+                    if (file_put_contents($target_file, $imgData)) {
+                        $imageUrls[] = '/thrift_pos/uploads/' . $file_name;
+                    }
                 }
             }
+
+            $imageUrlJson = json_encode($imageUrls);
 
             $salesColumns = $db->query("SHOW COLUMNS FROM sales LIKE 'status'")->fetch();
             if ($salesColumns) {
                 $stmtInsertSale = $db->prepare('INSERT INTO sales (user_id, total_amount, payment_method, status, cash_received, `change`, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)');
-                $stmtInsertSale->execute([$_SESSION['user_id'], $total, $paymentMethod, 'paid', $cashReceived, $change, $imageUrl]);
+                $stmtInsertSale->execute([$_SESSION['user_id'], $total, $paymentMethod, 'paid', $cashReceived, $change, $imageUrlJson]);
             } else {
                 $stmtInsertSale = $db->prepare('INSERT INTO sales (user_id, total_amount, payment_method, cash_received, `change`, image_url) VALUES (?, ?, ?, ?, ?, ?)');
-                $stmtInsertSale->execute([$_SESSION['user_id'], $total, $paymentMethod, $cashReceived, $change, $imageUrl]);
+                $stmtInsertSale->execute([$_SESSION['user_id'], $total, $paymentMethod, $cashReceived, $change, $imageUrlJson]);
             }
             $saleId = $db->lastInsertId();
 
@@ -156,6 +160,12 @@ class PosController extends Controller {
                     $totalItemsQuantity += 1;
                 }
             }
+
+            if (count($imageUrls) < $totalItemsQuantity) {
+                throw new Exception('Please provide a photo for each item (Total: ' . $totalItemsQuantity . ').');
+            }
+
+            $imageCounter = 0;
 
             // Process items and apply bargained price if needed
             foreach ($items as $item) {
@@ -192,7 +202,7 @@ class PosController extends Controller {
                     $stmtUpdateStock = $db->prepare('UPDATE rack_tier_stocks SET stock_available = stock_available - ?, stock_sold = stock_sold + ? WHERE id = ?');
                     $stmtUpdateStock->execute([$quantity, $quantity, $tier['id']]);
                     
-                    $stmtCreateItem = $db->prepare("INSERT INTO items (name, category, gender, price, tag_color, status, batch_name) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                    $stmtCreateItem = $db->prepare("INSERT INTO items (name, category, gender, price, tag_color, image_url, status, batch_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
                     
                     for ($i = 0; $i < $quantity; $i++) {
                         $itemName = $category['name'] . ' (₱' . $selectedPrice . ') - Sale #' . $saleId . ' Item ' . ($i + 1);
@@ -200,12 +210,15 @@ class PosController extends Controller {
                         // Calculate item price: if bargained, distribute evenly per item; else use original
                         $itemFinalPrice = $bargainedPrice ? ($total / $totalItemsQuantity) : $selectedPrice;
                         
+                        $itemImageUrl = $imageUrls[$imageCounter++] ?? null;
+
                         $stmtCreateItem->execute([
                             $itemName,
                             $category['name'],
                             $category['gender'],
                             $itemFinalPrice,
                             'yellow',
+                            $itemImageUrl,
                             'sold',
                             'POS Sale #' . $saleId
                         ]);
@@ -231,9 +244,11 @@ class PosController extends Controller {
                     // Calculate final price: if bargained, distribute evenly per item; else use original
                     $finalPrice = $bargainedPrice ? ($total / $totalItemsQuantity) : $originalFinalPrice;
 
+                    $itemImageUrl = $imageUrls[$imageCounter++] ?? null;
+
                     $stmtInsertItem->execute([$saleId, $item['id'], $originalPrice, $discount, $finalPrice]);
-                    $stmtUpdateItem = $db->prepare('UPDATE items SET status = ? WHERE id = ?');
-                    $stmtUpdateItem->execute(['sold', $item['id']]);
+                    $stmtUpdateItem = $db->prepare('UPDATE items SET status = ?, image_url = ? WHERE id = ?');
+                    $stmtUpdateItem->execute(['sold', $itemImageUrl, $item['id']]);
                 } else {
                     throw new Exception('Invalid item entry in cart.');
                 }
